@@ -45,9 +45,9 @@ public class QualityTests_From_T106_To_T140 {
         r.sections.put("P1-01", section("P1-01", "P1", 20, "WED 08:00-09:00", 0));
         r.sections.put("P1-02", section("P1-02", "P1", 20, "SUN 08:00-09:00", 0));
 
-        r.students.put("S1", student("S1", "Alice", 3.0, 60, Map.of()));
-        r.students.put("S2", student("S2", "Bob", 3.5, 120, Map.of("C1", "B")));
-        r.students.put("S3", student("S3", "Carol", 1.5, 60, Map.of()));
+        r.students.put("S1", student("S1", "Sarah", 3.0, 60, Map.of()));
+        r.students.put("S2", student("S2", "Khalid", 3.5, 120, Map.of("C1", "B")));
+        r.students.put("S3", student("S3", "Noura", 1.5, 60, Map.of()));
 
         return r;
     }
