@@ -2,7 +2,7 @@ package tests;
 
 import org.junit.jupiter.api.Test;
 
-public class Student3TestAutomation {
+public class ScheduleTests_From_T71_To_T105.java {
 
     // ========================================================
     // Student 3 Scope: TC-71 to TC-105
