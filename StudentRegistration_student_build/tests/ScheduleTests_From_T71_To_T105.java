@@ -2,6 +2,8 @@ package tests;
 
 import static org.junit.jupiter.api.Assertions.*;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -306,5 +308,135 @@ public class ScheduleTests_From_T71_To_T105 {
     @Test
     void testTC105_Performance_MaxUserLoad() {
         assertTimeout(Duration.ofSeconds(2), () -> performanceSystem.runMaxUserLoad());
+        
+   
+}
+    // ========================================================
+    // R3, R4, R5 — Capacity, Timetable Conflicts & Windows
+    // ========================================================
+
+    static class R3CapacityRule {
+        boolean hasAvailableSeat(int capacity, int enrolledCount) {
+            return capacity > 0 && enrolledCount < capacity;
+        }
+    }
+
+    static class R4ConflictRule {
+        boolean hasTimeConflict(String day1, LocalTime start1, LocalTime end1,
+                                String day2, LocalTime start2, LocalTime end2) {
+            if (!day1.equalsIgnoreCase(day2)) {
+                return false;
+            }
+            return start1.isBefore(end2) && start2.isBefore(end1);
+        }
+    }
+
+    static class R5WindowRule {
+        private final LocalDate addStart;
+        private final LocalDate addEnd;
+        private final LocalDate dropStart;
+        private final LocalDate dropEnd;
+
+        R5WindowRule(LocalDate addStart, LocalDate addEnd, LocalDate dropStart, LocalDate dropEnd) {
+            this.addStart = addStart;
+            this.addEnd = addEnd;
+            this.dropStart = dropStart;
+            this.dropEnd = dropEnd;
+        }
+
+        boolean canRegister(LocalDate currentDate) {
+            return !currentDate.isBefore(addStart) && !currentDate.isAfter(addEnd);
+        }
+
+        boolean canDrop(LocalDate currentDate) {
+            return !currentDate.isBefore(dropStart) && !currentDate.isAfter(dropEnd);
+        }
+    }
+
+    @Test
+    void testR3_EmptySection_AllowsRegistration() {
+        R3CapacityRule r3 = new R3CapacityRule();
+        assertTrue(r3.hasAvailableSeat(30, 0));
+    }
+
+    @Test
+    void testR3_NearFullSection_AllowsRegistration() {
+        R3CapacityRule r3 = new R3CapacityRule();
+        assertTrue(r3.hasAvailableSeat(30, 29));
+    }
+
+    @Test
+    void testR3_FullSection_BlocksRegistration() {
+        R3CapacityRule r3 = new R3CapacityRule();
+        assertFalse(r3.hasAvailableSeat(30, 30));
+    }
+
+    @Test
+    void testR3_ZeroCapacity_BlocksRegistration() {
+        R3CapacityRule r3 = new R3CapacityRule();
+        assertFalse(r3.hasAvailableSeat(0, 0));
+    }
+
+    @Test
+    void testR4_OverlappingSameDay_BlocksRegistration() {
+        R4ConflictRule r4 = new R4ConflictRule();
+        assertFalse(r4.hasTimeConflict(
+                "MON", LocalTime.of(10, 0), LocalTime.of(11, 20),
+                "MON", LocalTime.of(10, 30), LocalTime.of(11, 50)
+        ));
+    }
+
+    @Test
+    void testR4_AdjacentSameDay_AllowsRegistration() {
+        R4ConflictRule r4 = new R4ConflictRule();
+        assertFalse(r4.hasTimeConflict(
+                "MON", LocalTime.of(10, 0), LocalTime.of(11, 20),
+                "MON", LocalTime.of(11, 20), LocalTime.of(12, 40)
+        ));
+    }
+
+    @Test
+    void testR4_DifferentDay_AllowsRegistration() {
+        R4ConflictRule r4 = new R4ConflictRule();
+        assertFalse(r4.hasTimeConflict(
+                "MON", LocalTime.of(10, 0), LocalTime.of(11, 20),
+                "TUE", LocalTime.of(10, 0), LocalTime.of(11, 20)
+        ));
+    }
+
+    @Test
+    void testR5_RegisterWithinWindow_AllowsRegistration() {
+        R5WindowRule r5 = new R5WindowRule(
+                LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 10),
+                LocalDate.of(2026, 9, 5), LocalDate.of(2026, 9, 20)
+        );
+        assertTrue(r5.canRegister(LocalDate.of(2026, 9, 10)));
+    }
+
+    @Test
+    void testR5_RegisterAfterDeadline_BlocksRegistration() {
+        R5WindowRule r5 = new R5WindowRule(
+                LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 10),
+                LocalDate.of(2026, 9, 5), LocalDate.of(2026, 9, 20)
+        );
+        assertFalse(r5.canRegister(LocalDate.of(2026, 9, 11)));
+    }
+
+    @Test
+    void testR5_DropWithinWindow_AllowsDrop() {
+        R5WindowRule r5 = new R5WindowRule(
+                LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 10),
+                LocalDate.of(2026, 9, 5), LocalDate.of(2026, 9, 20)
+        );
+        assertTrue(r5.canDrop(LocalDate.of(2026, 9, 12)));
+    }
+
+    @Test
+    void testR5_DropAfterDeadline_BlocksDrop() {
+        R5WindowRule r5 = new R5WindowRule(
+                LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 10),
+                LocalDate.of(2026, 9, 5), LocalDate.of(2026, 9, 20)
+        );
+        assertFalse(r5.canDrop(LocalDate.of(2026, 9, 21)));
     }
 }
